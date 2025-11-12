@@ -22,6 +22,9 @@ import LoadingTailor from "@/pages/loading";
 import Recommendation from "@/pages/recommendation";
 import Login from "@/pages/login";
 import Signup from "@/pages/signup";
+import Dashboard from "@/pages/dashboard";
+import MidwifeChat from "@/pages/midwife-chat";
+import PregnancyOnboarding from "@/pages/pregnancy-onboarding";
 
 function Router() {
   return (
@@ -29,6 +32,9 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/login" component={Login} />
       <Route path="/signup" component={Signup} />
+      <Route path="/dashboard" component={Dashboard} />
+      <Route path="/pregnancy-onboarding" component={PregnancyOnboarding} />
+      <Route path="/midwife-chat" component={MidwifeChat} />
       <Route path="/booking/:doctorId" component={Booking} />
       <Route path="/checkout" component={Checkout} />
       <Route path="/invite/:token" component={Invite} />

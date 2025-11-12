@@ -23,10 +23,13 @@ export default function Header() {
     // Show based on role
     if (userRole === 'patient') {
       items.push(
-        <Link key="bookings" href="/my-bookings" className="text-gray-600 hover:text-primary transition-colors">
-          My Bookings
+        <Link key="dashboard" href="/dashboard" className="text-gray-600 hover:text-pink-600 transition-colors">
+          Dashboard
         </Link>,
-        <Link key="profile" href="/profile" className="text-gray-600 hover:text-primary transition-colors">
+        <Link key="chat" href="/midwife-chat" className="text-gray-600 hover:text-pink-600 transition-colors">
+          Chat with Emma
+        </Link>,
+        <Link key="profile" href="/profile" className="text-gray-600 hover:text-pink-600 transition-colors">
           Profile
         </Link>
       );
@@ -47,9 +50,9 @@ export default function Header() {
     // Show sign in/out based on auth status
     if (!isAuthenticated) {
       items.push(
-        <Button 
-          key="signin" 
-          className="bg-primary text-white hover:bg-primary/90"
+        <Button
+          key="signin"
+          className="bg-pink-600 text-white hover:bg-pink-700"
           onClick={() => navigate("/login")}
         >
           Sign In
@@ -78,7 +81,7 @@ export default function Header() {
           <div className="flex items-center justify-between">
             <Link href="/">
               <div className="flex items-center space-x-2 cursor-pointer">
-                <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                <div className="w-8 h-8 bg-pink-600 rounded-lg flex items-center justify-center">
                   <Heart className="text-white text-sm" size={16} />
                 </div>
                 <h1 className="text-xl font-bold text-gray-900">HerHealth Hub</h1>

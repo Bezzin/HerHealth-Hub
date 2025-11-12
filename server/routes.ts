@@ -7,8 +7,8 @@ import path from "path";
 import fs from "fs/promises";
 import jwt from "jsonwebtoken";
 import { storage } from "./storage";
-import { generateSymptomSummary, analyzeIntakeAssessment } from "./ai-service";
-import { insertUserSchema, insertBookingSchema, insertDoctorInviteSchema, insertDoctorProfileSchema, insertSlotSchema, insertFeedbackSchema } from "@shared/schema";
+import { generateSymptomSummary, analyzeIntakeAssessment, chatWithMidwife } from "./ai-service";
+import { insertUserSchema, insertBookingSchema, insertDoctorInviteSchema, insertDoctorProfileSchema, insertSlotSchema, insertFeedbackSchema, insertPregnancyProfileSchema, insertChatConversationSchema, insertChatMessageSchema } from "@shared/schema";
 import { sendBookingConfirmation, sendRescheduleConfirmation, sendCancellationConfirmation, sendFeedbackRequest, sendDoctorInviteEmail } from "./notifications";
 import { randomBytes } from "crypto";
 import { setupLinkedInAuth } from "./linkedin-auth";
@@ -1243,6 +1243,191 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error: any) {
       res.status(500).json({ message: "Error updating phone number: " + error.message });
+    }
+  });
+
+  // Pregnancy Profile routes
+  app.get("/api/pregnancy-profile", authenticateToken, async (req: Request & { user?: any }, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const profile = await storage.getPregnancyProfile(userId);
+      if (!profile) {
+        return res.status(404).json({ message: "Pregnancy profile not found" });
+      }
+
+      // Calculate current week based on due date
+      const dueDate = new Date(profile.dueDate);
+      const now = new Date();
+      const totalWeeks = 40;
+      const weeksUntilDue = Math.ceil((dueDate.getTime() - now.getTime()) / (7 * 24 * 60 * 60 * 1000));
+      const currentWeek = Math.max(1, Math.min(totalWeeks, totalWeeks - weeksUntilDue));
+      const currentTrimester = currentWeek <= 13 ? 1 : currentWeek <= 27 ? 2 : 3;
+
+      // Update current week and trimester
+      await storage.updatePregnancyProfile(userId, {
+        currentWeek,
+        currentTrimester
+      });
+
+      res.json({ ...profile, currentWeek, currentTrimester });
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching pregnancy profile: " + error.message });
+    }
+  });
+
+  app.post("/api/pregnancy-profile", authenticateToken, async (req: Request & { user?: any }, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const validatedData = insertPregnancyProfileSchema.parse({
+        ...req.body,
+        userId
+      });
+
+      const existingProfile = await storage.getPregnancyProfile(userId);
+      if (existingProfile) {
+        return res.status(400).json({ message: "Pregnancy profile already exists" });
+      }
+
+      const profile = await storage.createPregnancyProfile(validatedData);
+      res.json(profile);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.put("/api/pregnancy-profile", authenticateToken, async (req: Request & { user?: any }, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const profile = await storage.updatePregnancyProfile(userId, req.body);
+      res.json(profile);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  // Chat routes
+  app.get("/api/chat/conversations", authenticateToken, async (req: Request & { user?: any }, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const conversations = await storage.getUserChatConversations(userId);
+      res.json(conversations);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching conversations: " + error.message });
+    }
+  });
+
+  app.post("/api/chat/conversations", authenticateToken, async (req: Request & { user?: any }, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const conversation = await storage.createChatConversation({ userId });
+      res.json(conversation);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/chat/conversations/:id/messages", authenticateToken, async (req: Request & { user?: any }, res) => {
+    try {
+      const conversationId = parseInt(req.params.id);
+      const messages = await storage.getChatMessages(conversationId);
+      res.json(messages);
+    } catch (error: any) {
+      res.status(500).json({ message: "Error fetching messages: " + error.message });
+    }
+  });
+
+  // AI Midwife Chat - Streaming endpoint
+  app.post("/api/chat/stream", authenticateToken, async (req: Request & { user?: any }, res) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) {
+        return res.status(401).json({ message: "Unauthorized" });
+      }
+
+      const { message, conversationId } = req.body;
+
+      if (!message) {
+        return res.status(400).json({ message: "Message is required" });
+      }
+
+      // Get pregnancy profile for context
+      const pregnancyProfile = await storage.getPregnancyProfile(userId);
+
+      // Get conversation history if provided
+      let previousMessages: { role: string; content: string }[] = [];
+      if (conversationId) {
+        const messages = await storage.getChatMessages(conversationId);
+        previousMessages = messages.map(m => ({
+          role: m.role,
+          content: m.content
+        }));
+      }
+
+      // Save user message
+      const userMessage = await storage.createChatMessage({
+        conversationId,
+        role: "user",
+        content: message
+      });
+
+      // Set headers for streaming
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Connection', 'keep-alive');
+
+      // Stream AI response
+      const stream = await chatWithMidwife(message, {
+        currentWeek: pregnancyProfile?.currentWeek || undefined,
+        dueDate: pregnancyProfile?.dueDate?.toISOString(),
+        pregnancyType: pregnancyProfile?.pregnancyType || undefined,
+        isHighRisk: pregnancyProfile?.isHighRisk || false,
+        complications: pregnancyProfile?.complications ? JSON.parse(pregnancyProfile.complications) : [],
+        previousMessages
+      });
+
+      let fullResponse = '';
+
+      for await (const chunk of stream) {
+        const content = chunk.choices[0]?.delta?.content || '';
+        if (content) {
+          fullResponse += content;
+          res.write(`data: ${JSON.stringify({ content })}\n\n`);
+        }
+      }
+
+      // Save assistant message
+      await storage.createChatMessage({
+        conversationId,
+        role: "assistant",
+        content: fullResponse
+      });
+
+      res.write('data: [DONE]\n\n');
+      res.end();
+    } catch (error: any) {
+      console.error("Chat stream error:", error);
+      res.write(`data: ${JSON.stringify({ error: error.message })}\n\n`);
+      res.end();
     }
   });
 

@@ -55,9 +55,9 @@ export default function Signup() {
         title: "Success",
         description: "Your account has been created successfully.",
       });
-      
-      // Redirect to home
-      window.location.href = "/";
+
+      // Redirect to pregnancy onboarding
+      window.location.href = "/pregnancy-onboarding";
     } catch (error: any) {
       toast({
         title: "Signup Failed",

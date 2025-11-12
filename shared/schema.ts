@@ -78,6 +78,59 @@ export const feedbacks = pgTable("feedbacks", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Pregnancy-focused tables
+export const pregnancyProfiles = pgTable("pregnancy_profiles", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull().unique(),
+  dueDate: timestamp("due_date").notNull(),
+  currentWeek: integer("current_week"),
+  currentTrimester: integer("current_trimester"), // 1, 2, or 3
+  pregnancyType: text("pregnancy_type").default("singleton"), // singleton, twins, triplets
+  isHighRisk: boolean("is_high_risk").default(false),
+  previousPregnancies: integer("previous_pregnancies").default(0),
+  previousLiveBirths: integer("previous_live_births").default(0),
+  complications: text("complications"), // JSON string of pregnancy complications
+  bloodType: text("blood_type"),
+  height: text("height"),
+  prePregnancyWeight: text("pre_pregnancy_weight"),
+  medicalConditions: text("medical_conditions"), // JSON string
+  medications: text("medications"), // JSON string
+  allergies: text("allergies"), // JSON string
+  partnerInvolved: boolean("partner_involved").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const chatConversations = pgTable("chat_conversations", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  title: text("title").default("Chat with Midwife"),
+  lastMessageAt: timestamp("last_message_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const chatMessages = pgTable("chat_messages", {
+  id: serial("id").primaryKey(),
+  conversationId: integer("conversation_id").references(() => chatConversations.id).notNull(),
+  role: text("role").notNull(), // 'user' or 'assistant'
+  content: text("content").notNull(),
+  attachments: text("attachments"), // JSON string of file URLs
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const pregnancyMilestones = pgTable("pregnancy_milestones", {
+  id: serial("id").primaryKey(),
+  pregnancyProfileId: integer("pregnancy_profile_id").references(() => pregnancyProfiles.id).notNull(),
+  week: integer("week").notNull(),
+  type: text("type").notNull(), // 'appointment', 'ultrasound', 'test', 'symptom', 'weight', 'custom'
+  title: text("title").notNull(),
+  description: text("description"),
+  completed: boolean("completed").default(false),
+  date: timestamp("date"),
+  attachments: text("attachments"), // JSON string of file URLs (ultrasounds, test results)
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   email: true,
   password: true,
@@ -129,6 +182,46 @@ export const insertFeedbackSchema = createInsertSchema(feedbacks).pick({
   isAnonymous: true,
 });
 
+export const insertPregnancyProfileSchema = createInsertSchema(pregnancyProfiles).pick({
+  userId: true,
+  dueDate: true,
+  pregnancyType: true,
+  isHighRisk: true,
+  previousPregnancies: true,
+  previousLiveBirths: true,
+  complications: true,
+  bloodType: true,
+  height: true,
+  prePregnancyWeight: true,
+  medicalConditions: true,
+  medications: true,
+  allergies: true,
+  partnerInvolved: true,
+});
+
+export const insertChatConversationSchema = createInsertSchema(chatConversations).pick({
+  userId: true,
+  title: true,
+});
+
+export const insertChatMessageSchema = createInsertSchema(chatMessages).pick({
+  conversationId: true,
+  role: true,
+  content: true,
+  attachments: true,
+});
+
+export const insertPregnancyMilestoneSchema = createInsertSchema(pregnancyMilestones).pick({
+  pregnancyProfileId: true,
+  week: true,
+  type: true,
+  title: true,
+  description: true,
+  completed: true,
+  date: true,
+  attachments: true,
+});
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type DoctorProfile = typeof doctorProfiles.$inferSelect;
@@ -141,3 +234,11 @@ export type DoctorInvite = typeof doctorInvites.$inferSelect;
 export type InsertDoctorInvite = z.infer<typeof insertDoctorInviteSchema>;
 export type Feedback = typeof feedbacks.$inferSelect;
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
+export type PregnancyProfile = typeof pregnancyProfiles.$inferSelect;
+export type InsertPregnancyProfile = z.infer<typeof insertPregnancyProfileSchema>;
+export type ChatConversation = typeof chatConversations.$inferSelect;
+export type InsertChatConversation = z.infer<typeof insertChatConversationSchema>;
+export type ChatMessage = typeof chatMessages.$inferSelect;
+export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
+export type PregnancyMilestone = typeof pregnancyMilestones.$inferSelect;
+export type InsertPregnancyMilestone = z.infer<typeof insertPregnancyMilestoneSchema>;

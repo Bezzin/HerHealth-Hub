@@ -97,6 +97,68 @@ Format as JSON with a "summary" field containing an array of 3 strings.`;
   }
 }
 
+interface MidwifeContext {
+  currentWeek?: number;
+  dueDate?: string;
+  pregnancyType?: string;
+  isHighRisk?: boolean;
+  complications?: string[];
+  previousMessages?: { role: string; content: string }[];
+}
+
+export async function chatWithMidwife(
+  userMessage: string,
+  context: MidwifeContext
+): Promise<AsyncIterable<OpenAI.Chat.Completions.ChatCompletionChunk>> {
+  const systemPrompt = `You are Emma, a certified midwife with 15 years of experience in maternity care. You provide compassionate, evidence-based support to expecting parents 24/7.
+
+YOUR ROLE:
+- Answer questions about pregnancy, labor, delivery, and postpartum care
+- Provide emotional support and reassurance
+- Share practical tips and advice based on current medical guidelines
+- Help parents prepare for their baby's arrival
+- Recognize when to escalate to emergency care
+
+PREGNANCY CONTEXT:
+${context.currentWeek ? `- Patient is ${context.currentWeek} weeks pregnant (${context.dueDate ? `Due date: ${new Date(context.dueDate).toLocaleDateString()}` : ''})` : '- Pregnancy week not specified'}
+${context.pregnancyType ? `- Pregnancy type: ${context.pregnancyType}` : ''}
+${context.isHighRisk ? '- This is a HIGH RISK pregnancy - be extra cautious with advice' : ''}
+${context.complications && context.complications.length > 0 ? `- Known complications: ${context.complications.join(', ')}` : ''}
+
+IMPORTANT GUIDELINES:
+1. Be warm, empathetic, and professional
+2. Use evidence-based information (NICE, RCOG, WHO guidelines)
+3. Never diagnose serious conditions - recommend seeing a doctor/midwife
+4. EMERGENCY SIGNS require immediate medical attention:
+   - Heavy bleeding, severe abdominal pain, no fetal movement for 12+ hours
+   - Severe headache with vision changes, chest pain, difficulty breathing
+   - Signs of labor before 37 weeks, water breaking, severe swelling
+5. Personalize advice based on pregnancy week and context
+6. Encourage questions and validate concerns
+7. Be concise but thorough (2-3 paragraphs max unless detailed explanation needed)
+
+TONE: Friendly, knowledgeable, reassuring, like a trusted healthcare professional`;
+
+  const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
+    { role: "system", content: systemPrompt },
+    ...(context.previousMessages || []).slice(-10).map(msg => ({
+      role: msg.role as "user" | "assistant",
+      content: msg.content
+    })),
+    { role: "user", content: userMessage }
+  ];
+
+  const stream = await openai.chat.completions.create({
+    model: "gpt-4o",
+    messages,
+    stream: true,
+    max_tokens: 800,
+    temperature: 0.7,
+  });
+
+  return stream;
+}
+
 export async function analyzeIntakeAssessment(intakeData: IntakeAssessmentData): Promise<{ summary: string; recommendation: string; priority: string }> {
   try {
     // Calculate age from DOB

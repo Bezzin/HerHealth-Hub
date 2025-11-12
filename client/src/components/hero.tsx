@@ -1,79 +1,90 @@
-import { Shield, Lock, UserCheck } from "lucide-react";
+import { Heart, MessageCircle, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLocation } from "wouter";
 
 export default function Hero() {
+  const [, setLocation] = useLocation();
+
   return (
-    <section className="bg-gradient-to-br from-primary/5 to-secondary/5 py-12 lg:py-20">
+    <section className="bg-gradient-to-br from-pink-50 via-purple-50 to-pink-50 py-12 lg:py-20">
       <div className="container mx-auto px-4">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           <div>
-            <h2 className="text-3xl lg:text-5xl font-bold text-gray-900 mb-6">
-              Quality Healthcare{" "}
-              <span className="text-primary">Within 48 Hours</span>
+            <div className="flex items-center gap-2 mb-4">
+              <Heart className="h-8 w-8 text-pink-600" />
+              <span className="text-pink-600 font-semibold text-lg">HerHealth Hub</span>
+            </div>
+            <h2 className="text-4xl lg:text-6xl font-bold text-gray-900 mb-6">
+              Your Pregnancy Journey,{" "}
+              <span className="text-pink-600">Supported 24/7</span>
             </h2>
-            <p className="text-lg text-gray-600 mb-8">
-              Connect with qualified women's health specialists for private consultations. 
-              Book appointments, get expert advice, and prioritize your health—all from the comfort of your home.
+            <p className="text-xl text-gray-700 mb-8">
+              Chat with Emma, your AI midwife, anytime you need answers, reassurance, or guidance.
+              Get evidence-based support throughout your pregnancy journey.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 mb-8">
-              <Button 
-                className="bg-primary text-white px-8 py-4 rounded-lg font-semibold hover:bg-primary/90 transition-colors min-h-[56px]"
-                onClick={() => document.getElementById('doctors')?.scrollIntoView({ behavior: 'smooth' })}
+              <Button
+                className="bg-pink-600 text-white px-8 py-6 rounded-lg font-semibold hover:bg-pink-700 transition-colors text-lg"
+                onClick={() => setLocation('/signup')}
               >
-                Book Consultation - £55
+                <MessageCircle className="mr-2 h-5 w-5" />
+                Start Chatting - Free
               </Button>
-              <Button 
-                variant="outline" 
-                className="border border-gray-300 px-8 py-4 rounded-lg font-semibold hover:bg-gray-50 transition-colors min-h-[56px]"
-                onClick={() => document.querySelector('.py-16')?.scrollIntoView({ behavior: 'smooth' })}
+              <Button
+                variant="outline"
+                className="border-2 border-pink-300 px-8 py-6 rounded-lg font-semibold hover:bg-pink-50 transition-colors text-lg"
+                onClick={() => document.querySelector('.features')?.scrollIntoView({ behavior: 'smooth' })}
               >
                 Learn More
               </Button>
             </div>
-            <div className="flex items-center space-x-6 mb-6">
+            <div className="flex flex-wrap items-center gap-6 mb-6">
               <div className="flex items-center space-x-2">
-                <Shield className="text-trust" size={20} />
-                <span className="text-sm text-gray-600">GDPR Compliant</span>
+                <Clock className="text-pink-600" size={20} />
+                <span className="text-sm text-gray-700 font-medium">Available 24/7</span>
               </div>
               <div className="flex items-center space-x-2">
-                <Lock className="text-trust" size={20} />
-                <span className="text-sm text-gray-600">Secure Payments</span>
+                <Heart className="text-pink-600" size={20} />
+                <span className="text-sm text-gray-700 font-medium">Evidence-Based</span>
               </div>
               <div className="flex items-center space-x-2">
-                <UserCheck className="text-trust" size={20} />
-                <span className="text-sm text-gray-600">Qualified Doctors</span>
+                <MessageCircle className="text-pink-600" size={20} />
+                <span className="text-sm text-gray-700 font-medium">Instant Answers</span>
               </div>
             </div>
 
-            {/* Assessment CTA */}
-            <div className="bg-gradient-to-r from-teal-50 to-blue-50 border border-teal-200 rounded-xl p-6">
+            {/* Quick Start CTA */}
+            <div className="bg-gradient-to-r from-pink-100 to-purple-100 border border-pink-200 rounded-xl p-6">
               <div className="text-center">
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                  Get personalized care recommendations
+                  Get Started in 2 Minutes
                 </h3>
-                <p className="text-gray-600 mb-4">
-                  Take our 4-minute health assessment to match with the right specialist for your needs
+                <p className="text-gray-700 mb-4">
+                  Create your free account and start chatting with Emma, your personal AI midwife
                 </p>
-                <Button 
-                  className="bg-teal-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-teal-700 transition-colors min-h-[48px]"
-                  onClick={() => window.location.href = '/intake'}
+                <Button
+                  className="bg-pink-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-pink-700 transition-colors"
+                  onClick={() => setLocation('/signup')}
                 >
-                  Start 4-min Assessment
+                  Join HerHealth Hub
                 </Button>
               </div>
             </div>
           </div>
           <div className="relative">
-            <img 
-              src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=800&h=600" 
-              alt="Professional female doctor" 
-              className="rounded-2xl shadow-xl w-full h-auto"
+            <img
+              src="https://images.unsplash.com/photo-1555252333-9f8e92e65df9?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600"
+              alt="Happy pregnant woman"
+              className="rounded-2xl shadow-2xl w-full h-auto"
             />
             <div className="absolute -bottom-4 -left-4 bg-white p-4 rounded-xl shadow-lg">
               <div className="flex items-center space-x-3">
-                <div className="w-3 h-3 bg-secondary rounded-full animate-pulse"></div>
-                <span className="text-sm font-medium text-gray-900">Available Now</span>
+                <div className="w-3 h-3 bg-pink-500 rounded-full animate-pulse"></div>
+                <span className="text-sm font-medium text-gray-900">Emma is Online</span>
               </div>
+            </div>
+            <div className="absolute -top-4 -right-4 bg-pink-600 text-white p-4 rounded-xl shadow-lg">
+              <p className="text-sm font-semibold">Join 1,000+ Expecting Parents</p>
             </div>
           </div>
         </div>

@@ -46,9 +46,9 @@ export default function Login() {
         title: "Success",
         description: "You have been logged in successfully.",
       });
-      
-      // Redirect to home or dashboard
-      window.location.href = response.user.isDoctor ? "/doctor-dashboard" : "/";
+
+      // Redirect to appropriate dashboard
+      window.location.href = response.user.isDoctor ? "/dashboard/doctor" : "/dashboard";
     } catch (error: any) {
       toast({
         title: "Login Failed",

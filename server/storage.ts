@@ -1,4 +1,4 @@
-import { users, doctorProfiles, slots, bookings, doctorInvites, feedbacks, type User, type InsertUser, type DoctorProfile, type InsertDoctorProfile, type Slot, type InsertSlot, type Booking, type InsertBooking, type DoctorInvite, type InsertDoctorInvite, type Feedback, type InsertFeedback } from "@shared/schema";
+import { users, doctorProfiles, slots, bookings, doctorInvites, feedbacks, pregnancyProfiles, chatConversations, chatMessages, pregnancyMilestones, type User, type InsertUser, type DoctorProfile, type InsertDoctorProfile, type Slot, type InsertSlot, type Booking, type InsertBooking, type DoctorInvite, type InsertDoctorInvite, type Feedback, type InsertFeedback, type PregnancyProfile, type InsertPregnancyProfile, type ChatConversation, type InsertChatConversation, type ChatMessage, type InsertChatMessage, type PregnancyMilestone, type InsertPregnancyMilestone } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, gte, sql, desc } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -56,8 +56,26 @@ export interface IStorage {
   storeIntakeAssessment(assessment: any): Promise<void>;
   getIntakeAssessment(id: number): Promise<any | undefined>;
 
-    //User phone operations
+  //User phone operations
   updateUserPhone(userId: number, phoneNumber: string): Promise<User | null>;
+
+  // Pregnancy profile operations
+  getPregnancyProfile(userId: number): Promise<PregnancyProfile | undefined>;
+  createPregnancyProfile(profile: InsertPregnancyProfile): Promise<PregnancyProfile>;
+  updatePregnancyProfile(userId: number, profile: Partial<InsertPregnancyProfile>): Promise<PregnancyProfile>;
+
+  // Chat operations
+  createChatConversation(conversation: InsertChatConversation): Promise<ChatConversation>;
+  getChatConversation(id: number): Promise<ChatConversation | undefined>;
+  getUserChatConversations(userId: number): Promise<ChatConversation[]>;
+  createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
+  getChatMessages(conversationId: number): Promise<ChatMessage[]>;
+  updateConversationTimestamp(conversationId: number): Promise<void>;
+
+  // Pregnancy milestone operations
+  createPregnancyMilestone(milestone: InsertPregnancyMilestone): Promise<PregnancyMilestone>;
+  getPregnancyMilestones(pregnancyProfileId: number): Promise<PregnancyMilestone[]>;
+  updateMilestoneCompletion(milestoneId: number, completed: boolean): Promise<PregnancyMilestone>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -571,6 +589,112 @@ export class DatabaseStorage implements IStorage {
       .from(bookings)
       .where(eq(bookings.intakeId, id));
     return booking ? { id, bookingId: booking.id } : undefined;
+  }
+
+  // Pregnancy profile operations
+  async getPregnancyProfile(userId: number): Promise<PregnancyProfile | undefined> {
+    const [profile] = await db
+      .select()
+      .from(pregnancyProfiles)
+      .where(eq(pregnancyProfiles.userId, userId));
+    return profile;
+  }
+
+  async createPregnancyProfile(profile: InsertPregnancyProfile): Promise<PregnancyProfile> {
+    const [newProfile] = await db
+      .insert(pregnancyProfiles)
+      .values(profile)
+      .returning();
+    return newProfile;
+  }
+
+  async updatePregnancyProfile(userId: number, profile: Partial<InsertPregnancyProfile>): Promise<PregnancyProfile> {
+    const [updatedProfile] = await db
+      .update(pregnancyProfiles)
+      .set({ ...profile, updatedAt: new Date() })
+      .where(eq(pregnancyProfiles.userId, userId))
+      .returning();
+    if (!updatedProfile) throw new Error("Pregnancy profile not found");
+    return updatedProfile;
+  }
+
+  // Chat operations
+  async createChatConversation(conversation: InsertChatConversation): Promise<ChatConversation> {
+    const [newConversation] = await db
+      .insert(chatConversations)
+      .values(conversation)
+      .returning();
+    return newConversation;
+  }
+
+  async getChatConversation(id: number): Promise<ChatConversation | undefined> {
+    const [conversation] = await db
+      .select()
+      .from(chatConversations)
+      .where(eq(chatConversations.id, id));
+    return conversation;
+  }
+
+  async getUserChatConversations(userId: number): Promise<ChatConversation[]> {
+    return await db
+      .select()
+      .from(chatConversations)
+      .where(eq(chatConversations.userId, userId))
+      .orderBy(desc(chatConversations.lastMessageAt));
+  }
+
+  async createChatMessage(message: InsertChatMessage): Promise<ChatMessage> {
+    const [newMessage] = await db
+      .insert(chatMessages)
+      .values(message)
+      .returning();
+
+    // Update conversation timestamp
+    await this.updateConversationTimestamp(message.conversationId);
+
+    return newMessage;
+  }
+
+  async getChatMessages(conversationId: number): Promise<ChatMessage[]> {
+    return await db
+      .select()
+      .from(chatMessages)
+      .where(eq(chatMessages.conversationId, conversationId))
+      .orderBy(chatMessages.createdAt);
+  }
+
+  async updateConversationTimestamp(conversationId: number): Promise<void> {
+    await db
+      .update(chatConversations)
+      .set({ lastMessageAt: new Date() })
+      .where(eq(chatConversations.id, conversationId));
+  }
+
+  // Pregnancy milestone operations
+  async createPregnancyMilestone(milestone: InsertPregnancyMilestone): Promise<PregnancyMilestone> {
+    const [newMilestone] = await db
+      .insert(pregnancyMilestones)
+      .values(milestone)
+      .returning();
+    return newMilestone;
+  }
+
+  async getPregnancyMilestones(pregnancyProfileId: number): Promise<PregnancyMilestone[]> {
+    return await db
+      .select()
+      .from(pregnancyMilestones)
+      .where(eq(pregnancyMilestones.pregnancyProfileId, pregnancyProfileId))
+      .orderBy(pregnancyMilestones.week);
+  }
+
+  async updateMilestoneCompletion(milestoneId: number, completed: boolean): Promise<PregnancyMilestone> {
+    const [updatedMilestone] = await db
+      .update(pregnancyMilestones)
+      .set({ completed })
+      .where(eq(pregnancyMilestones.id, milestoneId))
+      .returning();
+    if (!updatedMilestone) throw new Error("Milestone not found");
+    return updatedMilestone;
   }
 }
 
